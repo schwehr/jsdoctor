@@ -201,6 +201,12 @@ my.namespace.MyClass.prototype.secretHelper = function() {};
 my.namespace.MyClass.create = function(id) {};
 
 /**
+ * Private factory.
+ * @private
+ */
+my.namespace.MyClass.secretFactory = function() {};
+
+/**
  * No params static method.
  */
 my.namespace.MyClass.noParams = function() {};
@@ -249,3 +255,28 @@ my.namespace.MyClass.STATIC_PROP = 'value';
     assert "doSomething" in content
     assert "secretHelper" in content
     assert "STATIC_PROP" in content
+
+    instance_summary = content.split("<h2>Public instance method summary</h2>")[
+        1
+    ].split(
+        "</dl>",
+        1,
+    )[0]
+    assert "doSomething" in instance_summary
+    assert "secretHelper" not in instance_summary
+    static_summary = content.split("<h2>Public static method summary</h2>")[1].split(
+        "</dl>",
+        1,
+    )[0]
+    assert "create" in static_summary
+    assert "secretFactory" not in static_summary
+
+
+@pytest.mark.parametrize("static", [False, True])
+def test_method_without_comment_raises(static: bool) -> None:
+    """Methods must have comments when generating documentation."""
+    symbol = source.Symbol("my.namespace.method", 0, 0)
+    symbol.type = symboltypes.FUNCTION
+    symbol.static = static
+    with pytest.raises(AssertionError):
+        list(generator.GenerateHtmlDocs({"my.namespace": [symbol]}))

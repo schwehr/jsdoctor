@@ -82,6 +82,11 @@ def _is_not_static(symbol: Symbol) -> bool:
     return not _is_static(symbol)
 
 
+def _is_public(symbol: Symbol) -> bool:
+    assert symbol.comment is not None
+    return flags.GetVisibility(symbol.comment.flags) == flags.PUBLIC
+
+
 def _get_symbols_of_type(symbols: Iterable[Symbol], symbol_type: str) -> list[Symbol]:
     return [symbol for symbol in symbols if symbol.type == symbol_type]
 
@@ -300,24 +305,12 @@ def _generate_content(namespace: str, symbols: Iterable[Symbol]) -> minidom.Node
     instance_properties = list(filter(_is_not_static, properties))
     static_functions = list(filter(_is_static, functions))
 
-    public_instance_methods = list(
-        filter(
-            # pyrefly: ignore[missing-attribute]
-            lambda m: flags.GetVisibility(m.comment.flags) == flags.PUBLIC,
-            instance_methods,
-        ),
-    )
+    public_instance_methods = list(filter(_is_public, instance_methods))
     if public_instance_methods:
         node_list.append(_make_element("h2", "Public instance method summary"))
         node_list.append(_make_function_summary_list(public_instance_methods))
 
-    public_static_methods = list(
-        filter(
-            # pyrefly: ignore[missing-attribute]
-            lambda m: flags.GetVisibility(m.comment.flags) == flags.PUBLIC,
-            static_functions,
-        ),
-    )
+    public_static_methods = list(filter(_is_public, static_functions))
     if static_functions:
         node_list.append(_make_element("h2", "Public static method summary"))
         node_list.append(_make_function_summary_list(public_static_methods))
