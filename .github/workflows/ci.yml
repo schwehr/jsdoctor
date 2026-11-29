@@ -36,7 +36,7 @@ jobs:
         env:
           UV_PYTHON: ${{ matrix.python-version }}
       - name: Type check with ty
-        run: uvx ty check .
+        run: uvx ty@0.0.84 check .
         env:
           UV_PYTHON: ${{ matrix.python-version }}
       - name: Test
